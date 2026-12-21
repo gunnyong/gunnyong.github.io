@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For } from "solid-js";
 import { INFRA_NOTES } from "../data/profile";
+import { revealOnScroll } from "../utils/motion";
 import { ChevronDownIcon } from "./Icons";
 
 export function InfraNotes() {
@@ -50,7 +51,7 @@ export function InfraNotes() {
   return (
     <section id="notes" class="ui-section" aria-labelledby="notes-heading">
       <div class="ui-container">
-        <div class="ui-section-head-row">
+        <div ref={revealOnScroll()} class="ui-section-head-row">
           <div>
             <span class="ui-eyebrow ui-eyebrow-amber">Infra Notes</span>
             <h2 id="notes-heading" class="ui-section-title">
@@ -61,11 +62,7 @@ export function InfraNotes() {
             </p>
           </div>
 
-          <button
-            class="ui-accordion-toolbar-btn"
-            type="button"
-            onClick={toggleAll}
-          >
+          <button class="ui-accordion-toolbar-btn" type="button" onClick={toggleAll}>
             {allExpanded() ? "모두 접기" : "모두 펼치기"}
           </button>
         </div>
@@ -73,7 +70,10 @@ export function InfraNotes() {
         <ul class="z-accordion ui-accordion">
           <For each={INFRA_NOTES}>
             {(note, index) => (
-              <li class={openIds().has(note.id) ? "z-open" : undefined}>
+              <li
+                ref={revealOnScroll(index() * 60)}
+                class={openIds().has(note.id) ? "z-open" : undefined}
+              >
                 <button
                   ref={(el) => {
                     triggerRefs[index()] = el;

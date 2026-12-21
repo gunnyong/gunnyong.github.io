@@ -1,34 +1,14 @@
 import { createEffect, createSignal, For, onSettled, Show } from "solid-js";
 import { CONTACT, NAV_ITEMS } from "../data/profile";
-import { CloseIcon, MenuIcon, MoonIcon, SunIcon } from "./Icons";
-
-function getInitialDarkMode(): boolean {
-  if (typeof document === "undefined") return false;
-  return document.documentElement.classList.contains("dark");
-}
+import { usePortfolio } from "../store/portfolioStore";
+import { CloseIcon, CommandIcon, MenuIcon, MoonIcon, SunIcon } from "./Icons";
 
 export function Header() {
-  const [isDark, setIsDark] = createSignal(getInitialDarkMode());
+  const [store, actions] = usePortfolio();
   const [drawerOpen, setDrawerOpen] = createSignal(false);
-  const [activeSection, setActiveSection] = createSignal<string>("");
 
   let menuButtonRef: HTMLButtonElement | undefined;
   let closeButtonRef: HTMLButtonElement | undefined;
-
-  const toggleTheme = () => {
-    setIsDark((prev) => {
-      const next = !prev;
-      document.documentElement.classList.toggle("dark", next);
-      try {
-        const stored = JSON.parse(localStorage.getItem("__Z_THEME__") || "{}");
-        stored.mode = next ? "dark" : "light";
-        localStorage.setItem("__Z_THEME__", JSON.stringify(stored));
-      } catch {
-        // Ignore storage errors (private browsing, etc.)
-      }
-      return next;
-    });
-  };
 
   const closeDrawer = () => {
     setDrawerOpen(false);
@@ -50,7 +30,7 @@ export function Header() {
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
         if (visible[0]?.target.id) {
-          setActiveSection(visible[0].target.id);
+          actions.setActiveSection(visible[0].target.id);
         }
       },
       { rootMargin: "-25% 0px -60% 0px", threshold: 0 }
@@ -68,7 +48,7 @@ export function Header() {
 
       const prevOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
-      closeButtonRef?.focus();
+      window.setTimeout(() => closeButtonRef?.focus(), 0);
 
       const onKeyDown = (event: KeyboardEvent) => {
         if (event.key === "Escape") {
@@ -87,6 +67,12 @@ export function Header() {
 
   return (
     <>
+      <div
+        class="ui-progress-bar"
+        aria-hidden="true"
+        style={{ transform: `scaleX(${store.scrollProgress.toFixed(4)})` }}
+      />
+
       <header class="ui-header">
         <div class="ui-container ui-header-inner">
           <a href="#top" class="ui-brand">
@@ -101,7 +87,7 @@ export function Header() {
                 <a
                   class="ui-nav-link"
                   href={item.href}
-                  aria-current={activeSection() === item.id ? "location" : undefined}
+                  aria-current={store.activeSection === item.id ? "location" : undefined}
                 >
                   {item.label}
                 </a>
@@ -111,13 +97,25 @@ export function Header() {
 
           <div class="ui-header-actions">
             <button
+              class="ui-cmd-trigger"
+              type="button"
+              onClick={actions.openCommand}
+              title="빠른 명령 팔레트 열기 (Ctrl+K)"
+            >
+              <CommandIcon size={14} />
+              <span class="ui-cmd-trigger-label">검색</span>
+              <span class="sr-only">빠른 명령 열기</span>
+              <kbd class="ui-kbd-sm" aria-hidden="true">Ctrl K</kbd>
+            </button>
+
+            <button
               class="z-button z-button-icon z-button-default ui-icon-btn"
               type="button"
-              onClick={toggleTheme}
-              aria-label={isDark() ? "라이트 모드로 전환" : "다크 모드로 전환"}
-              aria-pressed={isDark() ? "true" : "false"}
+              onClick={actions.toggleTheme}
+              aria-label={store.isDark ? "라이트 모드로 전환" : "다크 모드로 전환"}
+              aria-pressed={store.isDark ? "true" : "false"}
             >
-              <Show when={isDark()} fallback={<MoonIcon />}>
+              <Show when={store.isDark} fallback={<MoonIcon />}>
                 <SunIcon />
               </Show>
             </button>
@@ -175,7 +173,9 @@ export function Header() {
                         <a
                           class="ui-drawer-nav-link"
                           href={item.href}
-                          aria-current={activeSection() === item.id ? "location" : undefined}
+                          aria-current={
+                            store.activeSection === item.id ? "location" : undefined
+                          }
                           onClick={() => setDrawerOpen(false)}
                         >
                           {item.label}
@@ -191,8 +191,23 @@ export function Header() {
                   "margin-top": "1.5rem",
                   "padding-top": "1.25rem",
                   "border-top": "1px solid var(--ui-line)",
+                  display: "flex",
+                  "flex-direction": "column",
+                  gap: "0.625rem",
                 }}
               >
+                <button
+                  class="z-button z-button-default ui-btn ui-btn-outline"
+                  style={{ width: "100%" }}
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    actions.openCommand();
+                  }}
+                >
+                  <CommandIcon size={15} />
+                  <span>빠른 명령 열기</span>
+                </button>
                 <a
                   class="z-button z-button-primary ui-btn ui-btn-primary"
                   style={{ width: "100%" }}

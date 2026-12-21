@@ -1,5 +1,7 @@
 import { createSignal, For } from "solid-js";
 import { SKILL_TABS, tagClass } from "../data/profile";
+import { revealOnScroll, spotlightTilt } from "../utils/motion";
+import { TechIcon } from "./Icons";
 
 export function Skills() {
   const [activeIndex, setActiveIndex] = createSignal(0);
@@ -29,7 +31,7 @@ export function Skills() {
   return (
     <section id="skills" class="ui-section" aria-labelledby="skills-heading">
       <div class="ui-container">
-        <div class="ui-section-head">
+        <div ref={revealOnScroll()} class="ui-section-head">
           <span class="ui-eyebrow ui-eyebrow-amber">Capabilities</span>
           <h2 id="skills-heading" class="ui-section-title">
             기술 스택 &amp; 실무 준비도
@@ -76,12 +78,47 @@ export function Skills() {
               >
                 <div class="ui-grid-2">
                   <For each={tab.cards}>
-                    {(card) => (
-                      <article class="z-card z-card-body ui-card ui-card-pad">
+                    {(card, cardIdx) => (
+                      <article
+                        ref={(el) => {
+                          revealOnScroll(cardIdx() * 90)(el);
+                          spotlightTilt(4)(el);
+                        }}
+                        class="z-card z-card-body ui-card ui-card-pad"
+                      >
                         <div class="ui-skill-card-head">
-                          <h3 class="ui-skill-card-title">{card.title}</h3>
+                          <div class="ui-skill-title-group">
+                            <span
+                              class={
+                                card.badgeTone === "amber"
+                                  ? "ui-icon-chip ui-icon-chip-amber"
+                                  : "ui-icon-chip ui-icon-chip-teal"
+                              }
+                            >
+                              <TechIcon name={card.icon} size={17} />
+                            </span>
+                            <h3 class="ui-skill-card-title">{card.title}</h3>
+                          </div>
                           <span class={tagClass(card.badgeTone)}>{card.badge}</span>
                         </div>
+
+                        <div class="ui-meter-wrap">
+                          <div class="ui-meter-labels">
+                            <span>{card.levelLabel}</span>
+                            <span class="ui-mono">{card.proficiency}%</span>
+                          </div>
+                          <div class="ui-meter-track" aria-hidden="true">
+                            <div
+                              class={
+                                card.badgeTone === "amber"
+                                  ? "ui-meter-fill ui-meter-fill-amber"
+                                  : "ui-meter-fill ui-meter-fill-teal"
+                              }
+                              style={{ width: `${card.proficiency}%` }}
+                            />
+                          </div>
+                        </div>
+
                         <div class="ui-tag-list">
                           <For each={card.tags}>
                             {(tag) => <span class={tagClass(tag.tone)}>{tag.label}</span>}

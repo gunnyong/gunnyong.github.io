@@ -1,11 +1,13 @@
 import { For } from "solid-js";
 import { PRINCIPLES } from "../data/profile";
+import { revealOnScroll, spotlightTilt } from "../utils/motion";
+import { TechIcon } from "./Icons";
 
 export function Principles() {
   return (
     <section id="about" class="ui-section" aria-labelledby="about-heading">
       <div class="ui-container">
-        <div class="ui-section-head">
+        <div ref={revealOnScroll()} class="ui-section-head">
           <span class="ui-eyebrow">Principles</span>
           <h2 id="about-heading" class="ui-section-title">
             엔지니어링 원칙
@@ -18,9 +20,26 @@ export function Principles() {
 
         <div class="ui-grid-3">
           <For each={PRINCIPLES}>
-            {(item) => (
-              <article class="z-card z-card-body ui-card ui-card-pad">
-                <span class="ui-principle-num">{item.num}</span>
+            {(item, idx) => (
+              <article
+                ref={(el) => {
+                  revealOnScroll(idx() * 90)(el);
+                  spotlightTilt(5)(el);
+                }}
+                class="z-card z-card-body ui-card ui-card-pad ui-principle-card"
+              >
+                <div class="ui-principle-top">
+                  <span
+                    class={
+                      item.tone === "amber"
+                        ? "ui-icon-chip ui-icon-chip-amber"
+                        : "ui-icon-chip ui-icon-chip-teal"
+                    }
+                  >
+                    <TechIcon name={item.icon} size={18} />
+                  </span>
+                  <span class="ui-principle-num">{item.num}</span>
+                </div>
                 <h3 class="ui-principle-title">{item.title}</h3>
                 <p class="ui-principle-text">{item.text}</p>
               </article>
